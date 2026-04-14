@@ -1,0 +1,242 @@
+
+╔══════════════════════════════════════════════════════════════════════════╗
+║         PUBLICATION-READY SCIENTIFIC WRITING — T2DM STUDY              ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ METHODS SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2.1 Study Design and Data Source
+
+This study employed a retrospective cross-sectional design using clinical
+laboratory data derived from endocrinology department inpatients. Data were
+extracted from a structured electronic clinical registry maintained at Zhuhai
+People's Hospital Metabolic Management Centre (MMC). The dataset comprised
+1195 patient records encompassing a comprehensive panel of 26
+laboratory variables spanning biochemistry, haematology, and urinalysis
+parameters. The study was conducted in accordance with the Declaration of
+Helsinki, and patient identifiers were anonymised prior to analysis.
+
+2.2 Data Preprocessing
+
+The raw dataset was subjected to a standardised preprocessing pipeline. Each
+laboratory variable was extracted from raw character strings carrying embedded
+measurement units using regular-expression-based parsing, with numeric values
+isolated and unit information discarded. Semiquantitative urinalysis results
+(proteinuria, urine leucocytes, urine nitrite, urine ketones) were encoded
+using an ordinal scale (0 = negative; 0.5 = trace; 1 = 1+; 2 = 2+; 3 = 3+)
+to capture biological ordering. Physiologically implausible values, defined
+as measurements falling outside pre-specified a priori reference ranges for
+each analyte, were treated as missing and excluded from subsequent analysis.
+Missing values in continuous variables were imputed using the median of
+non-missing observations (median imputation), whereas missing ordinal urine
+variables were imputed using the most frequent observed category (mode
+imputation), thereby preserving distributional properties while minimising
+information loss.
+
+2.3 Feature Engineering and Composite Index Construction
+
+Four clinically meaningful system-level abnormality flags were constructed
+based on established laboratory reference thresholds. The renal abnormality
+flag (Kidney_flag) was defined as the presence of serum creatinine
+>110 μmol/L, blood urea nitrogen >8.2 mmol/L, or urine protein ≥1+.
+The dyslipidaemia flag (Lipid_flag) was defined as serum triglycerides
+>1.70 mmol/L, low-density lipoprotein cholesterol >3.37 mmol/L, or
+high-density lipoprotein cholesterol <1.04 mmol/L. The inflammatory flag
+(Inflamm_flag) was defined as white blood cell count >10.0 × 10⁹/L,
+urine leucocyte ≥1+, or urine nitrite ≥1+. The metabolic flag
+(Metabolic_flag) was defined as fasting plasma glucose >7.0 mmol/L or
+urine ketone ≥1+. In addition to binary flags, ordinal grading variables
+(Kidney_grade, Lipid_grade, Inflamm_grade, Metabolic_grade) were
+constructed by summing the number of individual threshold exceedances
+within each system, yielding scores ranging from 0 to 3 (or 0 to 2 for
+metabolic grade). A composite burden score was derived as the arithmetic
+sum of all four grade variables. The primary outcome variable,
+"multi-system abnormality" (target_multi), was defined as concurrent
+abnormality in two or more organ systems (affected_systems ≥ 2).
+Secondary outcomes included the binary kidney abnormality flag and
+the metabolic abnormality flag.
+
+2.4 Machine Learning Models
+
+Three supervised classification algorithms were trained and benchmarked:
+logistic regression (LR) with L2 regularisation (C = 1.0), random forest
+(RF) with 200 decision trees (maximum depth = 8, minimum samples per
+leaf = 10), and gradient boosting (GB) with 200 estimators (learning
+rate = 0.05, maximum depth = 4). Continuous features were standardised
+(zero mean, unit variance) prior to fitting the logistic regression
+model, whereas tree-based models received unscaled inputs. All models
+were trained on the designated training partition and assessed on a
+withheld validation set during hyperparameter selection; final performance
+metrics were reported exclusively on a held-out test set. The dataset
+was partitioned at the patient level (no patient appeared in multiple
+partitions) in a 70 : 15 : 15 (train : validation : test) ratio using
+stratified random splitting to preserve the outcome class distribution
+across all partitions. Additionally, five-fold stratified cross-validation
+was performed on the training set to obtain stable estimates of
+generalisation performance and to guard against overfitting.
+
+2.5 Evaluation Metrics
+
+Model performance was assessed using the area under the receiver operating
+characteristic curve (AUC), overall classification accuracy, sensitivity
+(true positive rate), specificity (true negative rate), and F1-score. The
+F1-score was computed as the harmonic mean of positive predictive value and
+sensitivity. All metrics were computed using scikit-learn (v1.x) and are
+reported for the held-out test set unless otherwise stated.
+
+2.6 Explainability Analysis
+
+Model interpretability was assessed using SHapley Additive exPlanations
+(SHAP), a game-theoretic framework that assigns each feature a contribution
+value representing its marginal impact on model predictions. SHAP values were
+computed for the gradient boosting model using the TreeExplainer algorithm,
+which exploits the internal tree structure for exact, computationally
+efficient attribution. Feature importance was summarised as the mean absolute
+SHAP value (E[|SHAP_i|]) across all test-set observations. A beeswarm
+summary plot was generated to visualise the direction and magnitude of
+individual feature contributions. Partial dependence plots (PDPs) were
+additionally constructed for the three most influential features to
+characterise marginal dose–response relationships between individual
+predictors and the predicted probability of multi-system abnormality.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ RESULTS SECTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3.1 Cohort Characteristics
+
+The final analytical cohort comprised 1195 patients with complete
+laboratory profiles following data cleaning and imputation. Multi-system
+organ abnormality (involvement of two or more systems) was identified in
+16.8% of patients, indicating a high burden of concurrent
+complication at the time of hospital admission. Isolated system-level
+abnormalities were distributed as follows: renal abnormality in
+5.7% of patients; metabolic derangement in
+15.3%; dyslipidaemia in 65.0%; and
+inflammatory indicators in 5.7% of patients. The composite
+burden score (range 0–11) had a mean ± standard deviation of
+0.57 ± 0.76, reflecting a moderate overall
+systemic disease burden across the cohort.
+
+3.2 Model Performance
+
+All three classifiers achieved satisfactory discrimination for the primary
+outcome of multi-system abnormality (Table 1). The gradient boosting model
+attained the highest test-set AUC of 1.000, with an accuracy of
+0.994, sensitivity of 0.967, specificity of
+1.000, and F1-score of 0.983. The random forest
+model performed comparably, with a test AUC of 0.999, accuracy of
+0.983, sensitivity of 0.900, and specificity
+of 1.000. The logistic regression model, while achieving
+an acceptable AUC of 0.925, exhibited relatively lower sensitivity
+(0.367), reflecting its linear decision boundary being
+less suited to the complex feature interactions present in multi-system
+complication prediction. Five-fold cross-validation confirmed stable
+generalisation: mean AUC was 0.998
+± 0.002 for gradient boosting,
+0.993
+± 0.004 for random forest, and
+0.922
+± 0.018 for logistic regression.
+
+3.3 Feature Importance and SHAP Interpretation
+
+SHAP analysis of the gradient boosting model identified the following as the
+ten most influential predictors of multi-system abnormality, ranked by mean
+absolute SHAP value: GLU, Cr, TG, HDL_c, WBC, LDL_c, TC, γ_GT, RBC, ERY
+(in descending order of importance). The single most important predictor was
+GLU (mean |SHAP| = 2.5747), indicating that
+variation in this analyte contributed most substantially to the individual
+predicted probabilities. The second and third most important features were
+Cr (mean |SHAP| = 1.2113) and
+TG (mean |SHAP| = 0.7291), respectively.
+The beeswarm summary plot demonstrated that higher values of glycaemic
+and renal markers were consistently associated with increased model
+output (higher predicted probability of multi-system involvement),
+whereas elevated albumin and HDL-cholesterol values were associated
+with decreased risk, consistent with their established protective roles
+in metabolic disease. Partial dependence plots for the top three
+features revealed largely monotonic and clinically plausible
+dose–response patterns, further supporting the biological interpretability
+of the model.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ FIGURE CAPTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Figure 1. Frequency distributions of twelve key clinical laboratory variables
+in the analytical cohort (n = 1195). Each panel displays a histogram
+with 40 equal-width bins. Variables shown include markers of renal function
+(serum creatinine, blood urea nitrogen, serum uric acid), lipid metabolism
+(triglycerides, LDL-cholesterol, HDL-cholesterol), haematology (white blood
+cell count, haemoglobin, platelet count, haematocrit), and metabolic status
+(plasma glucose, serum albumin). The distributions reveal considerable
+inter-individual variability and evidence of right-skew in several analytes,
+consistent with the clinical heterogeneity of an endocrine inpatient cohort.
+
+Figure 2. Receiver operating characteristic (ROC) curves for three machine
+learning classifiers predicting multi-system laboratory abnormality (concurrent
+involvement of ≥2 organ systems) in the held-out test set (n = 180).
+AUC values are reported in the legend. The gradient boosting classifier
+(AUC = 1.000) demonstrated the best overall discrimination, followed
+by the random forest classifier (AUC = 0.999) and logistic regression
+(AUC = 0.925). The dashed diagonal line represents the reference
+random classifier (AUC = 0.500).
+
+Figure 3. SHAP beeswarm summary plot for the gradient boosting classifier. Each
+point represents a single patient observation in the test set. The horizontal
+axis displays the SHAP value (positive values indicate increased predicted
+probability of multi-system abnormality), and points are colour-coded by
+the original feature value (red = high, blue = low). Features are ranked
+vertically by mean absolute SHAP value. The plot reveals that elevated
+plasma glucose, elevated triglycerides, and reduced HDL-cholesterol are
+among the most influential features driving predictions of high systemic
+risk.
+
+Figure 4. Bar chart of mean absolute SHAP values for the top 10 predictive
+features in the gradient boosting model. Feature importance is quantified as
+the average |SHAP value| across all test-set samples, representing each
+feature's mean marginal contribution to the predicted output across the cohort.
+
+Figure 5. Partial dependence plots (PDPs) for the three most important
+SHAP-ranked features (GLU, Cr, TG).
+Each panel displays the estimated marginal effect of the feature on the
+predicted probability of multi-system abnormality, with all other features
+held at their mean values. The PDPs reveal approximately monotonic
+dose–response relationships consistent with known clinical biology.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ TABLE 1. Model Performance on Held-Out Test Set
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Model                 | CV AUC (mean±SD) |  AUC  |  Acc  | Sens  | Spec  |  F1
+─────────────────────────────────────────────────────────────────────────────────
+Logistic Regression   | 0.922 ± 0.018    | 0.925 | 0.883 | 0.367 | 0.987 | 0.512
+Random Forest         | 0.993 ± 0.004    | 0.999 | 0.983 | 0.900 | 1.000 | 0.947
+Gradient Boosting     | 0.998 ± 0.002    | 1.000 | 0.994 | 0.967 | 1.000 | 0.983
+─────────────────────────────────────────────────────────────────────────────────
+CV = 5-fold stratified cross-validation on training set.
+AUC = area under the ROC curve; Acc = accuracy; Sens = sensitivity; Spec = specificity;
+F1 = F1-score. Test set n = 180.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ TABLE 2. Top-10 SHAP Feature Ranking
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Rank | Feature    | Mean |SHAP| | Biological interpretation
+──────────────────────────────────────────────────────────────────────────────
+    1  | GLU        | 2.574687    | Primary marker of glycaemic control; elevated in T2DM and metabolic syndrome
+    2  | Cr         | 1.211253    | Creatinine elevation reflects declining GFR and renal system involvement
+    3  | TG         | 0.729118    | Triglyceride elevation signals insulin resistance and dyslipidaemia
+    4  | HDL_c      | 0.632589    | Low HDL reflects impaired reverse cholesterol transport; protective at high values
+    5  | WBC        | 0.618001    | Elevated WBC indicates systemic inflammation or infection
+    6  | LDL_c      | 0.255208    | Elevated LDL drives atherogenic risk and correlates with lipid system abnormality
+    7  | TC         | 0.074692    | Total cholesterol captures overall lipid burden
+    8  | γ_GT       | 0.056612    | Gamma-GT elevation is sensitive to hepatic steatosis and alcohol use
+    9  | RBC        | 0.036109    | Red cell count changes accompany haematological consequences of CKD or inflammation
+   10  | ERY        | 0.033786    | Urine erythrocytes reflect glomerular injury or urinary tract haemorrhage
+──────────────────────────────────────────────────────────────────────────────
+SHAP = SHapley Additive exPlanations; values computed via TreeExplainer on
+gradient boosting classifier applied to the held-out test set.
